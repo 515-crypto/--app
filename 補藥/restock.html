@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>藥局補藥紀錄</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<style>
+body{
+  font-family:Arial; padding:20px; background:#f2f2f2;
+}
+h2,h3{margin-bottom:10px;}
+.section{margin-bottom:30px;}
+.grid{
+  display:grid; gap:6px;
+}
+button{
+  padding:8px; font-size:12px; border:1px solid #999;
+  border-radius:6px; background:#2563eb; color:white; cursor:pointer;
+}
+button:hover{background:#1d4ed8;}
+.controls{margin-bottom:15px;}
+#result{background:white; padding:15px; border-radius:8px; margin-top:20px; max-height:300px; overflow-y:auto;}
+.done{text-decoration: line-through; color: gray;}
+</style>
+</head>
+<body>
+<h2>架上缺藥紀錄</h2>
+<div class="controls">
+<button onclick="showList()">顯示補貨清單</button>
+<button onclick="clearAll()">清空紀錄</button>
+</div>
+<div id="container"></div>
+<div id="result"></div>
+
+<script>
+// 每排藥品陣列（簡化示範，可依你的完整清單替換）
+const sections = {
+  "架位1":[
+    ["Thimazol","Pitarty","Rozinin","Tonvasca","phenytoin","Lixiana 30","Requip","Zonegran","Mirapex 0.375"],
+    ["Febuton","Synorid","Colchicine","Nogout","Hydroquine","Flu-D","Camisan","Cefixime","Superocin","Cravit","Baktar"],
+    ["Torsix","Vosaa","Caduet","Adarone","Fyline","Ascotyl","Biso","Atover","Livalo","Sartanin"],
+    ["Fluitran","Agitin","Amoten","Co-Diovan","Rosulator","Concor 1.25","Olmetec","Carvio 25"],
+    ["Sevikar","Propranolol","Micardis","Alopine","Nifedipine","Zanidip","Rasitol"],
+    ["Tonlief","Ponstal","Purfen","Pinton SR","Celebrex","Voren-K","Voren EM"],
+    ["Nolidin","Weimok","Promeran","Strocain","Bisadyl","Conslife","Buscopan"],
+    ["Alinamin-F","Simalon","Silima","Mobicam","Takepron OD","Panho","Alusa","Syntam","Lanpo","Omezol","Kalimate","Sollon","Pariet","Algitab","Dailycare","Gastine","Nocetam"]
+  ],
+  "架位2":[
+    ["Uwarin","Brilinta","Pradaxa","Rytmonorm","Diovan","Exforge","Nebilet","Norvasc","Carvio 6.25","Twynsta"],
+    ["Oxola","Xanthium","Meptin","Lorapseudo","Cetia","Pilian","Levozine","Fenadin","CTM","Aminophylline"],
+    ["Gincare","Kentamin","Methycobal","Euclidan","Diphenidol","Nilasen","Musgud","Mephenoxalone"],
+    ["Galvus Met","Lodiglit","Amamet","Jardiance DUO","Trajenta","Glucomet","Grumed"],
+    ["Glucomin XR","Piota S","Janumet","Glucomine","Glyxambi","Glucobose","Repaglinide","Januvia"],
+    ["Melstatin","Lipolin","Fenolip-U","Atozet","Vytorin","Zulitor","Delipic"],
+    ["Vesicare","Uridin","Tofranil","Doxter","Lafuzo XL","Tamsosin D","Siliflo","Harnalidge OCAS"],
+    ["Exforge HCT","Lyrica","Amtrel","Lixiana 60","Ramitace","Urosin","Apolin","Coxine","Clopid","Pleya 100","Tanatril","Entresto","Meletin","Plavix","Pletal","Anpo","Tibelia","Covina","Diane","Havina","Eusartan","Herbesser","Medrone","Promone","Tengen","Yasmin","Levostrel","Sevikar HCT","Acebol"]
+  ],
+  "架位3":[
+    ["Amalin","Diaban","Diamin","Forxiga","Ketosteril","Dialicon","Macalol","U-Ca","Alvolon","Effient"],
+    ["Canaglu","Galvus","Jardiance 25","Telowsin","Oxbu","Finta","Urief","Doxaben XL","Alfatam SR"],
+    ["Caduet","Adarone","Fylin","Ascotyl","Bisol","Atover","Livalo","Losartan","Betmiga","Hodrin"],
+    ["Amoten","Co-diovan","Concor 1.25","Rosulator","Olmetec","Carvio 25","Sigmart","Tedalin"],
+    ["Sevikar","Propranolol","Micardis","Alopine","Zanidip","Nifedipine","Rasitol"]
+  ],
+  "架位4":[
+    ["Galvus Met","Lodiglit","Amamet","Jardiance DUO"],
+    ["Trajenta","Glucomet","Grumed","Glucomin XR","Piota S"],
+    ["Janumet","Glucomine","Glyxambi","Glucobose","Repaglinide"],
+    ["Januvia","Amalin","Diaban","Diamin","Forxiga","Canaglu","Galvus","Jardiance 25"]
+  ]
+};
+
+let record = {};
+const container = document.getElementById("container");
+
+// 建立按鈕
+Object.keys(sections).forEach(section=>{
+  let title = document.createElement("h3");
+  title.innerText = section;
+  container.appendChild(title);
+
+  sections[section].forEach(row=>{
+    let grid = document.createElement("div");
+    grid.className="grid";
+    grid.style.gridTemplateColumns=`repeat(${row.length},1fr)`; // 每排格數
+
+    row.forEach(drug=>{
+      let btn = document.createElement("button");
+      btn.innerText = drug;
+
+      btn.onclick = ()=>{
+        if(!record[drug]) record[drug]=0;
+        record[drug]++;
+        btn.innerText = drug+" ("+record[drug]+")";
+      };
+
+      btn.oncontextmenu = (e)=>{
+        e.preventDefault();
+        let qty = prompt("輸入補貨數量");
+        if(qty && qty>0){
+          record[drug] = parseInt(qty);
+          btn.innerText = drug+" ("+record[drug]+")";
+        }
+      };
+
+      grid.appendChild(btn);
+    });
+    container.appendChild(grid);
+  });
+});
+
+// 顯示補貨清單
+function showList(){
+  let html = "<h3>補貨清單(A-Z)</h3>";
+  Object.keys(sections).forEach(section=>{
+    html += `<h4>${section}</h4><ul>`;
+    Object.keys(record).sort().forEach(drug=>{
+      if(record[drug]){
+        html += `<li id="li-${drug}">${drug} : ${record[drug]} <button onclick="markDone('${drug}')">已補</button></li>`;
+      }
+    });
+    html += "</ul>";
+  });
+  document.getElementById("result").innerHTML = html;
+}
+
+// 標記已補
+function markDone(drug){
+  let li = document.getElementById("li-"+drug);
+  if(li) li.classList.add("done");
+}
+
+// 清空紀錄
+function clearAll(){ record={}; location.reload(); }
+
+// PWA Service Worker
+if ('serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker.js'); }
+</script>
+</body>
+</html>
